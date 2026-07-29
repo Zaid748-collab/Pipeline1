@@ -1,7 +1,7 @@
 """Harbour Health patient portal demo.
 
 Run with: python app.py
-Then open: http://127.0.0.1:8000
+Then open: http://0.0.0.0:8000
 Demo sign-in: patient@example.com / demo1234
 
 This project is a product prototype, not a production clinical system.
@@ -21,7 +21,7 @@ from urllib.parse import parse_qs, urlparse
 
 ROOT = Path(__file__).resolve().parent
 DB_PATH = ROOT / "portal.db"
-HOST, PORT = "127.0.0.1", 8000
+HOST, PORT = "0.0.0.0", 8000
 SESSIONS: dict[str, int] = {}
 
 
