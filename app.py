@@ -251,6 +251,12 @@ class PortalHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         path = urlparse(self.path).path
+
+        # Public ALB health-check endpoint. No login/session is required.
+        if path == "/health.html":
+            self.send_html("healthy", 200)
+            return
+
         if path in ("/", "/login"):
             self.send_html(login_page())
             return
