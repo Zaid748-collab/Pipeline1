@@ -1,0 +1,63 @@
+version: 0.2
+
+phases:
+  install:
+    commands:
+      #Installing Python and Dependencies
+      - apt-get update -y
+      - apt-get install python3-pip -y
+
+      # Install Gitleaks
+      - apt-get install gitleaks -y
+
+      # Install Semgrep
+      - python3 -m pip install semgrep
+
+      # Install Trivy or pip-audit
+      - python3 -m pip install pip-audit
+
+  pre_build:
+    commands:
+      #Confirm the source files are present
+      - echo "Checking Source Code"
+      - ls -la
+      
+      # Create the report/output folder
+      - mkdir -p secure-code
+
+      #Confirm installation of tools
+      - gitleaks --version
+      - semgrep --version
+      - pip-audit --version
+
+      #Confirm dependency file exists
+      - test -f requirements.txt && echo "requirements.txt found" || echo "No requirements.txt found"
+
+      # Print when scanning starts
+      - echo "Security scanning started on $(date)"
+
+  build:
+    commands:
+      # Gitleaks scan
+      - echo "Running Gitleaks scan..."
+      - gitleaks detect --source . --report-format json --report-path secure-code/gitleaks-report.json
+
+      # Semgrep SAST scan
+      - echo "Running Semgrep scan..."
+      - semgrep scan --config auto --json --output secure-code/semgrep-report.json .
+      
+
+      # Trivy or pip-audit SCA scan
+      - echo "Running pip-audit scan..."
+      - pip-audit -r requirements.txt --format json --output secure-code/pip-audit-report.json
+      
+
+  post_build:
+    commands:
+      # Optional: display reports or print completion message
+      - echo "Security scanning completed"
+
+artifacts:
+  name: secure-code
+  files:
+    - secure-code/**/*
