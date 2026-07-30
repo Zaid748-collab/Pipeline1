@@ -8,7 +8,8 @@ phases:
       - apt-get install python3-pip -y
 
       # Install Gitleaks
-      - apt-get install gitleaks -y
+      - # Install Gitleaks
+      - curl -sSfL https://raw.githubusercontent.com/gitleaks/gitleaks/master/scripts/install.sh | sh -s -- -b /usr/local/bin
 
       # Install Semgrep
       - python3 -m pip install semgrep
