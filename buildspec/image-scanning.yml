@@ -1,10 +1,80 @@
 version: 0.2
 
+env:
+  variables:
+    AWS_DEFAULT_REGION: eu-west-2
+    ECR_REGISTRY: 001520131116.dkr.ecr.eu-west-2.amazonaws.com
+    ECR_REPOSITORY_URI: 001520131116.dkr.ecr.eu-west-2.amazonaws.com/app/healthportal
+    CONTAINER_NAME: Main
+
 phases:
   install:
     commands:
-      
-      - apt-get update -y
-      - apt-get install python3-pip -y
+      - echo "Installing Trivy..."
 
+      - curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh |
+        sh -s -- -b /usr/local/bin
+
+      - trivy --version
+
+  pre_build:
+    commands:
+      - echo "Logging in to Amazon ECR..."
+
+      - aws ecr get-login-password --region $AWS_DEFAULT_REGION |
+        docker login --username AWS --password-stdin $ECR_REGISTRY
+
+      - echo "Creating image tag from Git commit SHA..."
+
+      - IMAGE_TAG=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c 1-7)
+
+      - echo "Image tag is $IMAGE_TAG"
+
+      - mkdir -p security-reports
+
+  build:
+    commands:
+      - echo "Building Docker image..."
+
+      - docker build
+        -t $ECR_REPOSITORY_URI:$IMAGE_TAG
+        .
+
+      - echo "Running Trivy image scan..."
+
+      - trivy image
+        --exit-code 0
+        --severity HIGH,CRITICAL
+        --format json
+        --output security-reports/trivy-image-report.json
+        $ECR_REPOSITORY_URI:$IMAGE_TAG
+
+      - echo "Displaying Trivy findings in the logs..."
+
+      - trivy image
+        --exit-code 0
+        --severity HIGH,CRITICAL
+        $ECR_REPOSITORY_URI:$IMAGE_TAG
+
+  post_build:
+    commands:
+      - echo "Pushing image to Amazon ECR..."
+
+      - docker push $ECR_REPOSITORY_URI:$IMAGE_TAG
+
+      - echo "Creating secure-image.json..."
+
+      - printf '[{"name":"%s","imageUri":"%s"}]'
+        "$CONTAINER_NAME"
+        "$ECR_REPOSITORY_URI:$IMAGE_TAG"
+        > secure-image.json
+
+      - cat secure-image.json
+
+      - echo "Build completed on $(date)"
+
+artifacts:
+  files:
+    - secure-image.json
+    - security-reports/**/*
       
