@@ -30,7 +30,7 @@ phases:
       - echo "SBOM generated"
       - ls -la security-reports
 
-  artifacts:
-  name: security-reports
+
+artifacts:
   files:
-  - security-reports/**/*
+   - security-reports/**/*
