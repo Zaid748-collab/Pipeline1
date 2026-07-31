@@ -6,6 +6,7 @@ env:
     AWS_ACCOUNT_ID: "001520131116"
     ECR_REPOSITORY: app/healthportal
     CONTAINER_NAME: Main
+    IMAGE_REPOSITORY_URI: 001520131116.dkr.ecr.eu-west-2.amazonaws.com/app/healthportal
 
 phases:
   pre_build:

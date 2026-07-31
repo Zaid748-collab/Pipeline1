@@ -32,4 +32,5 @@ phases:
 
 artifacts:
   files:
+    - SBOM.json
     - security-reports/**/*
