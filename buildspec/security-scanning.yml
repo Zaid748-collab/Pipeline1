@@ -27,7 +27,7 @@ phases:
       - mkdir -p secure-code
 
       #Confirm installation of tools
-      - gitleaks --version
+      - gitleaks version
       - semgrep --version
       - pip-audit --version
 
