@@ -38,6 +38,24 @@ phases:
       - cat imagedefinitions.json
 
       - echo "Build completed on $(date)"
+      
+      - echo "Starting temporary container..."
+      - docker run -d --name app-test -p 8000:8000 $ECR_REPOSITORY_URI:$IMAGE_TAG
+
+      - echo "Waiting for application startup..."
+      - sleep 10
+
+      - echo "Testing health endpoint..."
+      - curl --fail --show-error http://localhost:8000/health.html
+
+      - echo "Testing home page..."
+      - curl --fail --show-error http://localhost:8000/
+
+      - echo "Displaying container logs..."
+      - docker logs app-test
+
+      - echo "Removing temporary container..."
+      - docker rm -f app-test
 
 artifacts:
   files:
