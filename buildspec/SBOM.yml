@@ -1,0 +1,35 @@
+version: 0.2
+
+env:
+  variables:
+    AWS_DEFAULT_REGION: eu-west-2
+    ECR_REPOSITORY_URI: 001520131116.dkr.ecr.eu-west-2.amazonaws.com/app/healthportal
+
+phases:
+  install:
+    commands:
+      - echo "Installing Syft..."
+      - curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/install.sh |
+        sh -s -- -b /usr/local/bin
+      - syft version
+
+  pre_build:
+    commands:
+      - IMAGE_TAG=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c 1-7)
+      - IMAGE_URI=$ECR_REPOSITORY_URI:$IMAGE_TAG
+      - mkdir -p security-reports
+      - echo "Generating SBOM for $IMAGE_URI"
+
+  build:
+    commands:
+      - syft "$IMAGE_URI" \
+          -o cyclonedx-json=security-reports/sbom-cyclonedx.json
+
+  post_build:
+    commands:
+      - echo "SBOM generated"
+      - ls -la security-reports
+
+artifacts:
+  files:
+    - security-reports/**/*
