@@ -31,7 +31,6 @@ phases:
       - ls -la security-reports
 
   artifacts:
-  name:
-  - security-reports
+  name: security-reports
   files:
   - security-reports/**/*
