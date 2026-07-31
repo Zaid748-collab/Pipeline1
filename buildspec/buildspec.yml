@@ -11,12 +11,6 @@ phases:
   pre_build:
     commands:
       - echo "Logging in to Amazon ECR..."
-
-      - ECR_REGISTRY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com"
-      - IMAGE_REPOSITORY_URI="${ECR_REGISTRY}/${ECR_REPOSITORY}"
-
-      - aws ecr get-login-password --region "$AWS_DEFAULT_REGION" | docker login --username AWS --password-stdin "$ECR_REGISTRY"
-
       - echo "Creating immutable image tag from Git commit..."
       - COMMIT_HASH=$(echo "$CODEBUILD_RESOLVED_SOURCE_VERSION" | cut -c 1-7)
       - IMAGE_TAG=${COMMIT_HASH:-manual-$(date +%Y%m%d%H%M%S)}
@@ -27,7 +21,7 @@ phases:
     commands:
       - echo "Build started on $(date)"
       - docker build -t "${IMAGE_REPOSITORY_URI}:${IMAGE_TAG}" .
-      - echo "Docker image built successfully"
+  
 
   post_build:
     commands:
