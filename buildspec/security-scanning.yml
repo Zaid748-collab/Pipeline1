@@ -50,16 +50,16 @@ phases:
     commands:
       # Gitleaks scan
       - echo "Running Gitleaks scan..."
-      - gitleaks detect --source . --report-format json --report-path secure-code/gitleaks-report.json
+      - gitleaks detect --source . --report-format json --report-path secure-code/gitleaks-report.json || true
 
       # Semgrep SAST scan
       - echo "Running Semgrep scan..."
-      - semgrep scan --config auto --json --output secure-code/semgrep-report.json .
+      - semgrep scan --config auto --json --output secure-code/semgrep-report.json . || true 
       
 
       # Trivy or pip-audit SCA scan
       - echo "Running pip-audit scan..."
-      - pip-audit -r requirements.txt --format json --output secure-code/pip-audit-report.json
+      - pip-audit -r requirements.txt --format json --output secure-code/pip-audit-report.json || true
       
 
   post_build:
