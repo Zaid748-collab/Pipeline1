@@ -10,9 +10,7 @@ phases:
   install:
     commands:
       - echo "Installing Syft..."
-      - |
-        curl -sSfL https://get.anchore.io/syft |
-        sh -s -- -b /usr/local/bin
+      - curl -sSfL https://get.anchore.io/syft | sh -s -- -b /usr/local/bin
       - syft version
 
   pre_build:
@@ -20,15 +18,10 @@ phases:
       - echo "Creating image tag..."
       - IMAGE_TAG=$(echo "$CODEBUILD_RESOLVED_SOURCE_VERSION" | cut -c 1-7)
       - IMAGE_URI="${ECR_REPOSITORY_URI}:${IMAGE_TAG}"
-
       - echo "Image to scan is $IMAGE_URI"
 
       - echo "Logging in to Amazon ECR..."
-      - aws ecr get-login-password --region "$AWS_DEFAULT_REGION" |
-        docker login \
-          --username AWS \
-          --password-stdin \
-          "$ECR_REGISTRY"
+      - aws ecr get-login-password --region "$AWS_DEFAULT_REGION" | docker login --username AWS --password-stdin "$ECR_REGISTRY"
 
       - mkdir -p security-reports/sbom
 
@@ -38,15 +31,12 @@ phases:
       - docker pull "$IMAGE_URI"
 
       - echo "Generating CycloneDX SBOM..."
-      - |
-        syft "docker:$IMAGE_URI" \
-          -o cyclonedx-json=security-reports/sbom/sbom-cyclonedx.json
+      - syft "docker:$IMAGE_URI" -o cyclonedx-json=security-reports/sbom/sbom-cyclonedx.json
 
   post_build:
     commands:
       - echo "Checking SBOM file..."
       - test -s security-reports/sbom/sbom-cyclonedx.json
-
       - echo "SBOM generated successfully"
       - ls -la security-reports/sbom
 
