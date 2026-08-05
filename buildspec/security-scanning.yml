@@ -71,3 +71,4 @@ artifacts:
   name: secure-code
   files:
     - secure-code/**/*
+  

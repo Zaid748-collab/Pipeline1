@@ -1,0 +1,86 @@
+version: 0.2
+
+env:
+  variables:
+    AWS_DEFAULT_REGION: eu-west-2
+
+    # Replace these with your actual values
+    TARGET_GROUP_ARN: arn:aws:elasticloadbalancing:eu-west-2:001520131116:targetgroup/TG-Health4/ba195aa2a4f43949
+    ALB_URL: arn:aws:elasticloadbalancing:eu-west-2:001520131116:loadbalancer/app/ALB-Health/7279a7a88f47449b
+
+phases:
+  pre_build:
+    commands:
+      - echo "Starting post-deployment tests..."
+      - mkdir -p security-reports/dast
+
+  build:
+    commands:
+      # 1. Wait for ECS task to become healthy in the ALB target group
+      - |
+        echo "Waiting for a healthy ALB target..."
+
+        for attempt in $(seq 1 20); do
+          HEALTHY_COUNT=$(aws elbv2 describe-target-health \
+            --target-group-arn "$TARGET_GROUP_ARN" \
+            --query "length(TargetHealthDescriptions[?TargetHealth.State=='healthy'])" \
+            --output text)
+
+          echo "Attempt $attempt: $HEALTHY_COUNT healthy target(s)"
+
+          if [ "$HEALTHY_COUNT" -ge 1 ]; then
+            echo "ALB target health check passed"
+            break
+          fi
+
+          if [ "$attempt" -eq 20 ]; then
+            echo "No healthy targets found"
+
+            aws elbv2 describe-target-health \
+              --target-group-arn "$TARGET_GROUP_ARN"
+
+            exit 1
+          fi
+
+          sleep 15
+        done
+
+      # 2. Smoke test the health endpoint
+      - echo "Testing health endpoint..."
+      - curl --fail --show-error --retry 5 --retry-delay 5 "$ALB_URL/health.html"
+
+      # 3. Confirm expected response body
+      - |
+        RESPONSE=$(curl --fail --silent "$ALB_URL/health.html")
+
+        if [ "$RESPONSE" != "healthy" ]; then
+          echo "Unexpected health response: $RESPONSE"
+          exit 1
+        fi
+
+        echo "Health endpoint returned the expected response"
+
+      # 4. Smoke test the main page
+      - echo "Testing home page..."
+      - curl --fail --show-error --retry 5 --retry-delay 5 "$ALB_URL/"
+
+      # 5. Optional ZAP baseline scan
+      - echo "Running OWASP ZAP baseline scan..."
+      - |
+        docker run --rm \
+          -v "$(pwd)/security-reports/dast:/zap/wrk:rw" \
+          -t ghcr.io/zaproxy/zaproxy:stable \
+          zap-baseline.py \
+          -t "$ALB_URL" \
+          -r zap-report.html \
+          -J zap-report.json \
+          -I
+
+  post_build:
+    commands:
+      - echo "Post-deployment tests completed"
+      - ls -la security-reports/dast
+
+artifacts:
+  files:
+    - "security-reports/dast/**/*"
